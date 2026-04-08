@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BmChat</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --surface3: #1f1f2a;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6ab0;
+    --accent3: #6affd4;
+    --text: #e8e8f0;
+    --text2: #8888aa;
+    --text3: #5555778;
+    --online: #3ddc84;
+    --danger: #ff4d6d;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Mono',monospace; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; }
+
+  /* AUTH */
+  #auth-screen {
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(ellipse at 30% 20%, #1a0f3a 0%, var(--bg) 60%),
+                radial-gradient(ellipse at 70% 80%, #0f2a1a 0%, transparent 50%);
+    z-index:100;
+  }
+  .auth-box {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:48px; width:420px; max-width:90vw;
+    box-shadow: 0 0 80px rgba(124,106,255,0.15);
+  }
+  .auth-logo {
+    font-family:'Syne',sans-serif; font-size:2.2rem; font-weight:800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:8px;
+  }
+  .auth-sub { color:var(--text2); font-size:0.8rem; margin-bottom:32px; }
+  .auth-tabs { display:flex; gap:0; margin-bottom:28px; background:var(--surface2); border-radius:8px; padding:4px; }
+  .auth-tab {
+    flex:1; padding:8px; text-align:center; cursor:pointer; border-radius:6px;
+    font-family:'DM Mono',monospace; font-size:0.8rem; color:var(--text2); transition:.2s;
+  }
+  .auth-tab.active { background:var(--surface3); color:var(--text); }
+  .auth-field { margin-bottom:16px; }
+  .auth-field label { display:block; font-size:0.72rem; color:var(--text2); margin-bottom:6px; letter-spacing:.05em; }
+  .auth-field input {
+    width:100%; padding:12px 14px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; color:var(--text); font-family:'DM Mono',monospace; font-size:0.85rem;
+    outline:none; transition:.2s;
+  }
+  .auth-field input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,106,255,0.12); }
+  .auth-btn {
+    width:100%; padding:13px; background:linear-gradient(135deg, var(--accent), #9b6aff);
+    border:none; border-radius:8px; color:#fff; font-family:'Syne',sans-serif;
+    font-size:0.95rem; font-weight:700; cursor:pointer; margin-top:8px;
+    transition:.2s; letter-spacing:.02em;
+  }
+  .auth-btn:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(124,106,255,0.3); }
+  .auth-err { color:var(--danger); font-size:0.78rem; margin-top:10px; min-height:18px; }
+
+  /* APP LAYOUT */
+  #app { display:none; height:100vh; flex-direction:row; }
+  #app.show { display:flex; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width:260px; min-width:260px; background:var(--surface);
+    border-right:1px solid var(--border); display:flex; flex-direction:column; height:100vh;
+  }
+  .sidebar-header {
+    padding:20px 16px 16px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px;
+  }
+  .sidebar-logo { font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:800;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; flex:1;
+  }
+  .user-badge {
+    width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg, var(--accent), var(--accent2));
+    display:flex; align-items:center; justify-content:center; font-size:0.8rem;
+    font-family:'Syne',sans-serif; font-weight:700; cursor:pointer; flex-shrink:0;
+    position:relative;
+  }
+  .user-badge::after {
+    content:''; position:absolute; bottom:1px; right:1px;
+    width:8px; height:8px; border-radius:50%; background:var(--online);
+    border:2px solid var(--surface);
+  }
+  .sidebar-section { padding:12px 16px 6px; font-size:0.68rem; color:var(--text2); letter-spacing:.1em; text-transform:uppercase; }
+  .sidebar-actions { padding:8px 12px; }
+  .new-btn {
+    width:100%; padding:9px 12px; background:transparent; border:1px dashed var(--border);
+    border-radius:8px; color:var(--text2); font-family:'DM Mono',monospace; font-size:0.78rem;
+    cursor:pointer; text-align:left; transition:.2s; display:flex; align-items:center; gap:8px;
+  }
+  .new-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(124,106,255,0.05); }
+  .chat-list { flex:1; overflow-y:auto; padding:4px 8px; }
+  .chat-item {
+    padding:10px 12px; border-radius:8px; cursor:pointer; display:flex;
+    align-items:center; gap:10px; margin-bottom:2px; transition:.15s; position:relative;
+  }
+  .chat-item:hover { background:var(--surface2); }
+  .chat-item.active { background:rgba(124,106,255,0.12); border:1px solid rgba(124,106,255,0.2); }
+  .chat-avatar {
+    width:34px; height:34px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:0.8rem;
+    font-family:'Syne',sans-serif; font-weight:700;
+  }
+  .chat-avatar.group { border-radius:10px; }
+  .chat-meta { flex:1; min-width:0; }
+  .chat-name { font-size:0.83rem; font-weight:500; truncate white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chat-preview { font-size:0.72rem; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .unread-badge {
+    background:var(--accent); color:#fff; font-size:0.65rem; padding:2px 6px;
+    border-radius:10px; font-family:'Syne',sans-serif; font-weight:700;
+  }
+  .sidebar-bottom {
+    border-top:1px solid var(--border); padding:12px 16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .current-user-name { flex:1; font-size:0.82rem; font-weight:500; }
+  .logout-btn {
+    background:none; border:none; color:var(--text2); cursor:pointer;
+    font-size:0.75rem; font-family:'DM Mono',monospace; transition:.2s; padding:4px 8px; border-radius:6px;
+  }
+  .logout-btn:hover { color:var(--danger); background:rgba(255,77,109,0.08); }
+
+  /* MAIN CHAT */
+  .chat-main { flex:1; display:flex; flex-direction:column; height:100vh; }
+  .chat-topbar {
+    padding:16px 24px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:12px; background:var(--surface);
+  }
+  .topbar-avatar {
+    width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:0.9rem;
+    font-family:'Syne',sans-serif; font-weight:700; flex-shrink:0;
+  }
+  .topbar-avatar.group { border-radius:11px; }
+  .topbar-info { flex:1; }
+  .topbar-name { font-family:'Syne',sans-serif; font-size:1rem; font-weight:700; }
+  .topbar-status { font-size:0.73rem; color:var(--text2); margin-top:1px; }
+  .topbar-members-btn {
+    background:none; border:1px solid var(--border); color:var(--text2);
+    padding:6px 12px; border-radius:8px; font-family:'DM Mono',monospace; font-size:0.75rem;
+    cursor:pointer; transition:.2s;
+  }
+  .topbar-members-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+  .messages-area {
+    flex:1; overflow-y:auto; padding:24px;
+    display:flex; flex-direction:column; gap:8px;
+    background: radial-gradient(ellipse at 80% 10%, rgba(124,106,255,0.04) 0%, transparent 50%);
+  }
+  .msg-row { display:flex; gap:10px; align-items:flex-end; }
+  .msg-row.own { flex-direction:row-reverse; }
+  .msg-av {
+    width:28px; height:28px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:0.68rem;
+    font-family:'Syne',sans-serif; font-weight:700; margin-bottom:2px;
+  }
+  .msg-bubble-wrap { max-width:68%; display:flex; flex-direction:column; }
+  .msg-row.own .msg-bubble-wrap { align-items:flex-end; }
+  .msg-sender { font-size:0.7rem; color:var(--text2); margin-bottom:3px; padding:0 4px; }
+  .msg-bubble {
+    padding:10px 14px; border-radius:14px; font-size:0.85rem; line-height:1.5;
+    background:var(--surface2); border:1px solid var(--border); word-break:break-word;
+  }
+  .msg-row.own .msg-bubble {
+    background:linear-gradient(135deg, rgba(124,106,255,0.25), rgba(155,106,255,0.15));
+    border-color:rgba(124,106,255,0.35);
+  }
+  .msg-time { font-size:0.65rem; color:var(--text2); margin-top:3px; padding:0 4px; }
+  .day-divider {
+    text-align:center; font-size:0.7rem; color:var(--text2);
+    margin:8px 0; display:flex; align-items:center; gap:12px;
+  }
+  .day-divider::before, .day-divider::after {
+    content:''; flex:1; height:1px; background:var(--border);
+  }
+
+  .empty-chat {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--text2); gap:12px;
+  }
+  .empty-chat-icon { font-size:2.5rem; opacity:.4; }
+  .empty-chat-text { font-size:0.85rem; opacity:.6; }
+
+  /* INPUT */
+  .input-area {
+    padding:16px 24px; border-top:1px solid var(--border); background:var(--surface);
+    display:flex; gap:10px; align-items:center;
+  }
+  .msg-input {
+    flex:1; padding:12px 16px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; color:var(--text); font-family:'DM Mono',monospace; font-size:0.85rem;
+    outline:none; resize:none; max-height:120px; transition:.2s;
+  }
+  .msg-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,106,255,0.1); }
+  .send-btn {
+    width:44px; height:44px; border-radius:12px;
+    background:linear-gradient(135deg, var(--accent), #9b6aff);
+    border:none; color:#fff; cursor:pointer; font-size:1.1rem; transition:.2s;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .send-btn:hover { transform:scale(1.05); box-shadow:0 4px 16px rgba(124,106,255,0.4); }
+
+  /* NO CHAT SELECTED */
+  .no-chat {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--text2); gap:16px;
+    background: radial-gradient(ellipse at 50% 50%, rgba(124,106,255,0.05) 0%, transparent 60%);
+  }
+  .no-chat-logo { font-family:'Syne',sans-serif; font-size:3rem; font-weight:800;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .no-chat-sub { font-size:0.85rem; opacity:.6; }
+
+  /* MODAL */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:200; opacity:0;
+    pointer-events:none; transition:.2s;
+  }
+  .modal-overlay.show { opacity:1; pointer-events:all; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:32px; width:400px; max-width:90vw;
+    box-shadow:0 24px 80px rgba(0,0,0,0.5);
+    transform:translateY(10px); transition:.2s;
+  }
+  .modal-overlay.show .modal { transform:translateY(0); }
+  .modal h2 { font-family:'Syne',sans-serif; font-weight:700; margin-bottom:20px; }
+  .modal-field { margin-bottom:14px; }
+  .modal-field label { display:block; font-size:0.72rem; color:var(--text2); margin-bottom:6px; letter-spacing:.05em; }
+  .modal-field input, .modal-field select {
+    width:100%; padding:11px 13px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; color:var(--text); font-family:'DM Mono',monospace; font-size:0.83rem;
+    outline:none;
+  }
+  .modal-field input:focus, .modal-field select:focus { border-color:var(--accent); }
+  .modal-field select option { background:var(--surface2); }
+  .modal-btns { display:flex; gap:8px; margin-top:20px; }
+  .modal-btn {
+    flex:1; padding:11px; border-radius:8px; font-family:'Syne',sans-serif;
+    font-size:0.88rem; font-weight:700; cursor:pointer; border:none; transition:.2s;
+  }
+  .modal-btn.primary { background:linear-gradient(135deg, var(--accent), #9b6aff); color:#fff; }
+  .modal-btn.secondary { background:var(--surface2); color:var(--text2); border:1px solid var(--border); }
+  .modal-btn:hover { transform:translateY(-1px); }
+  .user-check-list { max-height:180px; overflow-y:auto; margin-top:8px; }
+  .user-check-item {
+    display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px;
+    cursor:pointer; transition:.15s;
+  }
+  .user-check-item:hover { background:var(--surface2); }
+  .user-check-item input { accent-color:var(--accent); width:16px; height:16px; cursor:pointer; }
+  .modal-err { color:var(--danger); font-size:0.78rem; margin-top:8px; min-height:18px; }
+
+  /* MEMBERS PANEL */
+  .members-panel {
+    width:220px; min-width:220px; border-left:1px solid var(--border);
+    background:var(--surface); padding:20px 14px; display:none; flex-direction:column; gap:8px;
+    height:100vh; overflow-y:auto;
+  }
+  .members-panel.show { display:flex; }
+  .members-title { font-family:'Syne',sans-serif; font-size:0.85rem; font-weight:700; margin-bottom:8px; color:var(--text2); }
+  .member-item { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; }
+  .member-av {
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:0.7rem;
+    font-family:'Syne',sans-serif; font-weight:700; flex-shrink:0;
+  }
+  .member-name { font-size:0.8rem; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .msg-row { animation:fadeIn .2s ease; }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">BmChat</div>
+    <div class="auth-sub">// vær en bm som Aksel!</div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login')">Login</div>
+      <div class="auth-tab" onclick="switchTab('register')">Register</div>
+    </div>
+    <div id="login-form">
+      <div class="auth-field"><label>USERNAME</label><input id="login-user" type="text" placeholder="your_username"></div>
+      <div class="auth-field"><label>PASSWORD</label><input id="login-pass" type="password" placeholder="••••••••"></div>
+      <button class="auth-btn" onclick="login()">Sign in →</button>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="auth-field"><label>USERNAME</label><input id="reg-user" type="text" placeholder="choose_username"></div>
+      <div class="auth-field"><label>DISPLAY NAME</label><input id="reg-name" type="text" placeholder="Your Name"></div>
+      <div class="auth-field"><label>PASSWORD</label><input id="reg-pass" type="password" placeholder="••••••••"></div>
+      <button class="auth-btn" onclick="register()">Create account →</button>
+    </div>
+    <div class="auth-err" id="auth-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">BmChat</div>
+      <div class="user-badge" id="user-badge-top" title="You"></div>
+    </div>
+
+    <div class="sidebar-section">Direct Messages</div>
+    <div class="sidebar-actions">
+      <button class="new-btn" onclick="openDMModal()">＋ New message</button>
+    </div>
+    <div class="chat-list" id="dm-list"></div>
+
+    <div class="sidebar-section">Group Chats</div>
+    <div class="sidebar-actions">
+      <button class="new-btn" onclick="openGroupModal()">＋ New group</button>
+    </div>
+    <div class="chat-list" id="group-list"></div>
+
+    <div class="sidebar-bottom">
+      <div class="user-badge" id="user-badge-bottom"></div>
+      <div class="current-user-name" id="current-user-display"></div>
+      <button class="logout-btn" onclick="logout()">logout</button>
+    </div>
+  </div>
+
+  <div class="chat-main" id="chat-main">
+    <div class="no-chat" id="no-chat">
+      <div class="no-chat-logo">BmChat</div>
+      <div class="no-chat-sub">Select a chat or start a new conversation</div>
+    </div>
+    <div id="chat-view" style="display:none; flex:1; display:none; flex-direction:column; height:100vh;">
+      <div class="chat-topbar">
+        <div class="topbar-avatar" id="topbar-avatar"></div>
+        <div class="topbar-info">
+          <div class="topbar-name" id="topbar-name"></div>
+          <div class="topbar-status" id="topbar-status"></div>
+        </div>
+        <button class="topbar-members-btn" id="members-toggle-btn" style="display:none" onclick="toggleMembers()">Members</button>
+      </div>
+      <div style="flex:1; display:flex; overflow:hidden;">
+        <div class="messages-area" id="messages-area"></div>
+        <div class="members-panel" id="members-panel"></div>
+      </div>
+      <div class="input-area">
+        <textarea class="msg-input" id="msg-input" rows="1" placeholder="Type a message..."
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DM MODAL -->
+<div class="modal-overlay" id="dm-modal">
+  <div class="modal">
+    <h2>New Message</h2>
+    <div class="modal-field">
+      <label>SELECT USER</label>
+      <div class="user-check-list" id="dm-user-list"></div>
+    </div>
+    <div class="modal-err" id="dm-err"></div>
+    <div class="modal-btns">
+      <button class="modal-btn secondary" onclick="closeModal('dm-modal')">Cancel</button>
+      <button class="modal-btn primary" onclick="startDM()">Open Chat</button>
+    </div>
+  </div>
+</div>
+
+<!-- GROUP MODAL -->
+<div class="modal-overlay" id="group-modal">
+  <div class="modal">
+    <h2>Create Group Chat</h2>
+    <div class="modal-field">
+      <label>GROUP NAME</label>
+      <input id="group-name-input" type="text" placeholder="My group...">
+    </div>
+    <div class="modal-field">
+      <label>ADD MEMBERS</label>
+      <div class="user-check-list" id="group-user-list"></div>
+    </div>
+    <div class="modal-err" id="group-err"></div>
+    <div class="modal-btns">
+      <button class="modal-btn secondary" onclick="closeModal('group-modal')">Cancel</button>
+      <button class="modal-btn primary" onclick="createGroup()">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#7c6aff','#ff6ab0','#6affd4','#ffb86a','#6aaeff','#d46aff','#ff9a6a','#6affa8'];
+function colorFor(str) { let h=0; for(let c of str) h=(h*31+c.charCodeAt(0))%COLORS.length; return COLORS[h]; }
+function initials(name) { return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function timeStr(ts) { const d=new Date(ts); return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function dateStr(ts) { const d=new Date(ts); return d.toLocaleDateString([],{month:'short',day:'numeric'}); }
+function sameDay(a,b) { const da=new Date(a), db=new Date(b); return da.toDateString()===db.toDateString(); }
+function uid() { return Math.random().toString(36).slice(2)+Date.now().toString(36); }
+
+// --- STORAGE ---
+function getUsers() { return JSON.parse(localStorage.getItem('nx_users')||'{}'); }
+function saveUsers(u) { localStorage.setItem('nx_users', JSON.stringify(u)); }
+function getChats() { return JSON.parse(localStorage.getItem('nx_chats')||'{}'); }
+function saveChats(c) { localStorage.setItem('nx_chats', JSON.stringify(c)); }
+function getMessages(chatId) { return JSON.parse(localStorage.getItem('nx_msg_'+chatId)||'[]'); }
+function saveMessages(chatId, msgs) { localStorage.setItem('nx_msg_'+chatId, JSON.stringify(msgs)); }
+function getCurrentUser() { return localStorage.getItem('nx_session')||null; }
+function setCurrentUser(u) { localStorage.setItem('nx_session', u); }
+
+// --- AUTH ---
+let currentUser = null;
+
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',(i===(tab==='login'?0:1))));
+  document.getElementById('login-form').style.display = tab==='login'?'':'none';
+  document.getElementById('register-form').style.display = tab==='register'?'':'none';
+  document.getElementById('auth-err').textContent = '';
+}
+
+function login() {
+  const u = document.getElementById('login-user').value.trim().toLowerCase();
+  const p = document.getElementById('login-pass').value;
+  if(!u||!p){ document.getElementById('auth-err').textContent='Fill all fields'; return; }
+  const users = getUsers();
+  if(!users[u]||users[u].password!==p){ document.getElementById('auth-err').textContent='Invalid username or password'; return; }
+  setCurrentUser(u); loadApp();
+}
+
+function register() {
+  const u = document.getElementById('reg-user').value.trim().toLowerCase().replace(/\s/g,'_');
+  const n = document.getElementById('reg-name').value.trim();
+  const p = document.getElementById('reg-pass').value;
+  if(!u||!n||!p){ document.getElementById('auth-err').textContent='Fill all fields'; return; }
+  if(u.length<3){ document.getElementById('auth-err').textContent='Username min 3 chars'; return; }
+  const users = getUsers();
+  if(users[u]){ document.getElementById('auth-err').textContent='Username taken'; return; }
+  users[u] = { username:u, displayName:n, password:p, color:colorFor(u) };
+  saveUsers(users);
+  setCurrentUser(u); loadApp();
+}
+
+function logout() {
+  localStorage.removeItem('nx_session');
+  currentUser = null;
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('auth-screen').style.display='flex';
+  document.getElementById('auth-err').textContent='';
+}
+
+// --- APP ---
+let activeChatId = null;
+let membersVisible = false;
+let pollInterval = null;
+
+function loadApp() {
+  const u = getCurrentUser();
+  if(!u) return;
+  currentUser = u;
+  const users = getUsers();
+  const me = users[u];
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').classList.add('show');
+  document.getElementById('user-badge-top').textContent = initials(me.displayName);
+  document.getElementById('user-badge-top').style.background = `linear-gradient(135deg, ${me.color}, ${me.color}88)`;
+  document.getElementById('user-badge-bottom').textContent = initials(me.displayName);
+  document.getElementById('user-badge-bottom').style.background = `linear-gradient(135deg, ${me.color}, ${me.color}88)`;
+  document.getElementById('current-user-display').textContent = me.displayName;
+  renderSidebar();
+  if(pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(()=>{ renderSidebar(); if(activeChatId) renderMessages(); }, 1500);
+}
+
+function getChatKey(a, b) { return [a,b].sort().join('__'); }
+
+function renderSidebar() {
+  const chats = getChats();
+  const dmListEl = document.getElementById('dm-list');
+  const groupListEl = document.getElementById('group-list');
+  const dms = [], groups = [];
+  for(const id in chats) {
+    const c = chats[id];
+    if(c.members && c.members.includes(currentUser)) {
+      if(c.type==='dm') dms.push({id, ...c});
+      else groups.push({id, ...c});
+    }
+  }
+  function lastMsg(id) {
+    const msgs = getMessages(id);
+    return msgs.length ? msgs[msgs.length-1] : null;
+  }
+  dms.sort((a,b)=>{ const la=lastMsg(a.id), lb=lastMsg(b.id); return (lb?lb.ts:0)-(la?la.ts:0); });
+  groups.sort((a,b)=>{ const la=lastMsg(a.id), lb=lastMsg(b.id); return (lb?lb.ts:0)-(la?la.ts:0); });
+
+  function renderItem(c, container) {
+    const users = getUsers();
+    let name, color, isGroup = c.type==='group';
+    if(isGroup) {
+      name = c.name;
+      color = colorFor(c.id);
+    } else {
+      const other = c.members.find(m=>m!==currentUser);
+      name = users[other] ? users[other].displayName : other;
+      color = users[other] ? users[other].color : '#888';
+    }
+    const lm = lastMsg(c.id);
+    const preview = lm ? (lm.sender===currentUser?'You: ':'')+lm.text : 'No messages yet';
+    const div = document.createElement('div');
+    div.className = 'chat-item' + (activeChatId===c.id?' active':'');
+    div.onclick = () => openChat(c.id);
+    div.innerHTML = `
+      <div class="chat-avatar${isGroup?' group':''}" style="background:${color}22;color:${color}">
+        ${isGroup ? '#' : initials(name)}
+      </div>
+      <div class="chat-meta">
+        <div class="chat-name">${name}</div>
+        <div class="chat-preview">${escHtml(preview)}</div>
+      </div>`;
+    container.appendChild(div);
+  }
+
+  dmListEl.innerHTML=''; dms.forEach(c=>renderItem(c,dmListEl));
+  groupListEl.innerHTML=''; groups.forEach(c=>renderItem(c,groupListEl));
+}
+
+function openChat(chatId) {
+  activeChatId = chatId;
+  const chats = getChats();
+  const chat = chats[chatId];
+  const users = getUsers();
+  membersVisible = false;
+
+  document.getElementById('no-chat').style.display='none';
+  const cv = document.getElementById('chat-view');
+  cv.style.display='flex';
+
+  const topAv = document.getElementById('topbar-avatar');
+  const topName = document.getElementById('topbar-name');
+  const topStatus = document.getElementById('topbar-status');
+  const membersBtn = document.getElementById('members-toggle-btn');
+
+  if(chat.type==='dm') {
+    const other = chat.members.find(m=>m!==currentUser);
+    const ou = users[other];
+    const name = ou ? ou.displayName : other;
+    const color = ou ? ou.color : '#888';
+    topAv.textContent = initials(name);
+    topAv.style.background = `${color}22`;
+    topAv.style.color = color;
+    topAv.className = 'topbar-avatar';
+    topName.textContent = name;
+    topStatus.textContent = '@'+other;
+    membersBtn.style.display='none';
+    document.getElementById('members-panel').classList.remove('show');
+  } else {
+    const color = colorFor(chatId);
+    topAv.textContent = '#';
+    topAv.style.background = `${color}22`;
+    topAv.style.color = color;
+    topAv.className = 'topbar-avatar group';
+    topName.textContent = chat.name;
+    topStatus.textContent = chat.members.length+' members';
+    membersBtn.style.display='block';
+    renderMembersPanel(chat);
+  }
+
+  renderMessages();
+  renderSidebar();
+  document.getElementById('msg-input').focus();
+}
+
+function renderMessages() {
+  if(!activeChatId) return;
+  const msgs = getMessages(activeChatId);
+  const users = getUsers();
+  const area = document.getElementById('messages-area');
+  const atBottom = area.scrollHeight - area.scrollTop - area.clientHeight < 60;
+  area.innerHTML = '';
+  if(msgs.length===0) {
+    area.innerHTML = '<div class="empty-chat"><div class="empty-chat-icon">💬</div><div class="empty-chat-text">No messages yet. Say hello!</div></div>';
+    return;
+  }
+  let lastDate = null;
+  msgs.forEach(m => {
+    const isOwn = m.sender===currentUser;
+    const u = users[m.sender];
+    const name = u ? u.displayName : m.sender;
+    const color = u ? u.color : '#888';
+    if(!lastDate || !sameDay(lastDate, m.ts)) {
+      const div = document.createElement('div');
+      div.className='day-divider'; div.textContent=dateStr(m.ts);
+      area.appendChild(div); lastDate=m.ts;
+    }
+    const row = document.createElement('div');
+    row.className='msg-row'+(isOwn?' own':'');
+    const chats = getChats();
+    const chat = chats[activeChatId];
+    const showSender = !isOwn && chat.type==='group';
+    row.innerHTML = `
+      <div class="msg-av" style="background:${color}22;color:${color}">${initials(name)}</div>
+      <div class="msg-bubble-wrap">
+        ${showSender?`<div class="msg-sender">${escHtml(name)}</div>`:''}
+        <div class="msg-bubble">${escHtml(m.text)}</div>
+        <div class="msg-time">${timeStr(m.ts)}</div>
+      </div>`;
+    area.appendChild(row);
+  });
+  if(atBottom) area.scrollTop = area.scrollHeight;
+}
+
+function renderMembersPanel(chat) {
+  const users = getUsers();
+  const panel = document.getElementById('members-panel');
+  panel.innerHTML = `<div class="members-title">Members (${chat.members.length})</div>`;
+  chat.members.forEach(u => {
+    const user = users[u];
+    const name = user ? user.displayName : u;
+    const color = user ? user.color : '#888';
+    const item = document.createElement('div');
+    item.className='member-item';
+    item.innerHTML=`<div class="member-av" style="background:${color}22;color:${color}">${initials(name)}</div><div class="member-name">${escHtml(name)}</div>`;
+    panel.appendChild(item);
+  });
+}
+
+function toggleMembers() {
+  membersVisible = !membersVisible;
+  const panel = document.getElementById('members-panel');
+  panel.classList.toggle('show', membersVisible);
+}
+
+function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if(!text || !activeChatId) return;
+  const msgs = getMessages(activeChatId);
+  msgs.push({ id:uid(), sender:currentUser, text, ts:Date.now() });
+  saveMessages(activeChatId, msgs);
+  input.value=''; input.style.height='';
+  renderMessages();
+  renderSidebar();
+  const area = document.getElementById('messages-area');
+  area.scrollTop = area.scrollHeight;
+}
+
+function handleKey(e) { if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMessage(); } }
+function autoResize(el) { el.style.height=''; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+
+// --- MODALS ---
+function openDMModal() {
+  document.getElementById('dm-err').textContent='';
+  const users = getUsers();
+  const list = document.getElementById('dm-user-list');
+  list.innerHTML='';
+  Object.values(users).filter(u=>u.username!==currentUser).forEach(u=>{
+    const item = document.createElement('div');
+    item.className='user-check-item';
+    const color = colorFor(u.username);
+    item.innerHTML=`
+      <input type="radio" name="dm-user" value="${u.username}">
+      <div class="member-av" style="background:${color}22;color:${color};width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-family:Syne,sans-serif;font-weight:700;flex-shrink:0">${initials(u.displayName)}</div>
+      <div>${escHtml(u.displayName)} <span style="color:var(--text2);font-size:0.72rem">@${u.username}</span></div>`;
+    list.appendChild(item);
+  });
+  if(!Object.values(users).some(u=>u.username!==currentUser))
+    list.innerHTML='<div style="color:var(--text2);font-size:0.8rem;padding:8px">No other users yet.</div>';
+  document.getElementById('dm-modal').classList.add('show');
+}
+
+function startDM() {
+  const sel = document.querySelector('input[name="dm-user"]:checked');
+  if(!sel){ document.getElementById('dm-err').textContent='Select a user'; return; }
+  const other = sel.value;
+  const key = getChatKey(currentUser, other);
+  const chats = getChats();
+  if(!chats[key]) {
+    chats[key] = { type:'dm', members:[currentUser, other], created:Date.now() };
+    saveChats(chats);
+  }
+  closeModal('dm-modal');
+  openChat(key);
+}
+
+function openGroupModal() {
+  document.getElementById('group-err').textContent='';
+  document.getElementById('group-name-input').value='';
+  const users = getUsers();
+  const list = document.getElementById('group-user-list');
+  list.innerHTML='';
+  Object.values(users).filter(u=>u.username!==currentUser).forEach(u=>{
+    const item = document.createElement('div');
+    item.className='user-check-item';
+    const color = colorFor(u.username);
+    item.innerHTML=`
+      <input type="checkbox" name="group-user" value="${u.username}">
+      <div class="member-av" style="background:${color}22;color:${color};width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-family:Syne,sans-serif;font-weight:700;flex-shrink:0">${initials(u.displayName)}</div>
+      <div>${escHtml(u.displayName)} <span style="color:var(--text2);font-size:0.72rem">@${u.username}</span></div>`;
+    list.appendChild(item);
+  });
+  document.getElementById('group-modal').classList.add('show');
+}
+
+function createGroup() {
+  const name = document.getElementById('group-name-input').value.trim();
+  const checked = [...document.querySelectorAll('input[name="group-user"]:checked')].map(i=>i.value);
+  if(!name){ document.getElementById('group-err').textContent='Enter a group name'; return; }
+  if(checked.length===0){ document.getElementById('group-err').textContent='Add at least one member'; return; }
+  const id = 'g_'+uid();
+  const chats = getChats();
+  chats[id] = { type:'group', name, members:[currentUser,...checked], created:Date.now() };
+  saveChats(chats);
+  closeModal('group-modal');
+  openChat(id);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('show'); });
+});
+
+// Init
+window.addEventListener('load', ()=>{
+  const u = getCurrentUser();
+  if(u) { currentUser=u; loadApp(); }
+});
+</script>
+</body>
+</html>
